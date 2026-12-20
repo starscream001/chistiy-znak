@@ -85,6 +85,8 @@ for slug in ['index']+sorted(set(data)-{'index'}):
  page=page[:page.index('<script type="application/ld+json">')]+head+page[page.index('</head>'):]
  file.write_text(page)
  ET.SubElement(ET.SubElement(sitemap,'url'),'loc').text=url
+from regions import render
+render(root, base, org, site, data, sitemap, ET)
 ET.indent(sitemap)
 ET.ElementTree(sitemap).write(root/'sitemap.xml',encoding='utf-8',xml_declaration=True)
 (root/'robots.txt').write_text(f'User-agent: *\nAllow: /\n\nSitemap: {base}sitemap.xml\n')
