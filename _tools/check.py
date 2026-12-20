@@ -1,0 +1,37 @@
+"""Offline checks for local links, structured data, and sitemap consistency."""
+from pathlib import Path
+from urllib.parse import urlsplit
+import json,re
+from xml.etree import ElementTree as ET
+
+root=Path(__file__).resolve().parents[1]
+base='https://xn--80ancehqzi6b4b.xn--p1ai/'
+pages=sorted(root.glob('*.html'))
+urls=set()
+titles=set()
+descriptions=set()
+for page in pages:
+ html=page.read_text()
+ assert html.count('<h1')==1 and not re.search('noindex|qasite[.]ru|@schema',html),page
+ link=base+('' if page.name=='index.html' else page.name)
+ assert f'rel="canonical" href="{link}"' in html and f'property="og:url" content="{link}"' in html,page
+ graph=json.loads(re.search('<script type="application/ld[+]json">(.*?)</script>',html,re.S)[1])['@graph']
+ nodes={n['@type']:n for n in graph}
+ assert nodes['WebPage']['url']==link and nodes['FAQPage']['mainEntity'],page
+ assert '08:00' in html.split('</head>')[1] and '21:00' in html.split('</head>')[1],page
+ if page.name=='index.html':
+  assert len(nodes['ItemList']['itemListElement'])==len(pages)-1
+ else:
+  assert nodes['Service']['url']==link and nodes['BreadcrumbList']['itemListElement'][-1]['item']==link
+ urls.add(link)
+ titles.add(nodes['WebPage']['name'])
+ descriptions.add(nodes['WebPage']['description'])
+ for value in re.findall(r'(?:srcset|href|src)="([^"]+)"',html):
+  u=urlsplit(value)
+  if u.scheme:continue
+  target=(root/('index.html' if u.path=='./' else u.path)) if u.path else page
+  assert target.is_file() and (not u.fragment or f'id="{u.fragment}"' in target.read_text()),(page,value)
+assert len(urls)==len(titles)==len(descriptions)==len(pages)
+assert urls=={loc.text for loc in ET.parse(root/'sitemap.xml').findall('.//{*}loc')}
+assert base+'sitemap.xml' in (root/'robots.txt').read_text()
+print(len(pages),'pages OK')

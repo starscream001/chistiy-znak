@@ -257,3 +257,8 @@ html{scroll-padding-bottom:80px}
   .copy p{max-width:52%;font-size:14px}
   .copy .actions{max-width:380px}
 }
+.location a{display:inline;color:inherit;text-decoration:underline;text-underline-offset:3px}
+.location a:hover{color:var(--blue)}
+.identity{display:flex;justify-content:space-between;gap:18px;border-top:1px solid #ffffff38;padding-top:20px;margin-top:28px;color:#deebff;font-size:14px;line-height:1.75}
+.identity b{color:white}
+@media(max-width:760px){.identity{flex-direction:column;margin-top:22px;font-size:13px}.location{font-size:14px}.trust>div small{line-height:1.5}}
