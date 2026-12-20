@@ -8,7 +8,7 @@ from xml.etree import ElementTree as ET
 
 root=Path(__file__).resolve().parents[1]
 base='https://xn--80ancehqzi6b4b.xn--p1ai/'
-pages=sorted(root.glob('*.html'))
+pages=sorted((p for p in root.glob('*.html') if not p.match('yandex_*.html')))
 urls=set()
 titles=set()
 descriptions=set()

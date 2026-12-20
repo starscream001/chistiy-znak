@@ -94,7 +94,7 @@ ET.ElementTree(sitemap).write(root/'sitemap.xml',encoding='utf-8',xml_declaratio
 # Insert once after all page templates have been rendered.
 script, pixel = (root/'_tools/metrika.html').read_text().strip().split('<noscript>')
 pixel = '<noscript>' + pixel
-for file in root.glob('*.html'):
+for file in (p for p in root.glob('*.html') if not p.match('yandex_*.html')):
  page = file.read_text()
  page = re.sub(r'<!-- Yandex[.]Metrika counter -->.*?<!-- /Yandex[.]Metrika counter -->\n?', '', page, flags=re.S)
  page = re.sub(r'<noscript><div><img src="https://mc[.]yandex[.]ru/watch/.*?</noscript>', '', page, flags=re.S)
