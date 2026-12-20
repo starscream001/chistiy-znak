@@ -3,6 +3,7 @@ from pathlib import Path
 from html import escape
 import json
 import re
+from districts import districts
 
 cities = {
  'murino': ('Мурино','в Мурино','Квартира у метро «Девяткино»','Если тараканы возвращаются на кухню, проверим вводы труб и смежный санузел. Обработку квартиры и работы в общих помещениях согласуют отдельно.',
@@ -75,7 +76,7 @@ def skyline(n):
     return f'''<svg viewBox="0 0 480 300" aria-hidden="true" class="sky">
 <circle cx="345" cy="145" r="135" fill="#d7ebff"/><circle cx="390" cy="62" r="29" fill="#ffd887"/>
 {''.join(blocks)}<path d="M0 278h480" stroke="#173968" stroke-width="5"/>
-<g transform="translate({100+n*26} 64)"><path d="M0 80 Q-54 27 -37 -4 A42 42 0 0 1 37 -4 Q54 27 0 80" fill="#125bea" stroke="white" stroke-width="5"/>
+<g transform="translate({100+(n*26)%278} 64)"><path d="M0 80 Q-54 27 -37 -4 A42 42 0 0 1 37 -4 Q54 27 0 80" fill="#125bea" stroke="white" stroke-width="5"/>
 <path d="M-16 9l12 12L18 -3" fill="none" stroke="white" stroke-width="8" stroke-linecap="round"/></g></svg>'''
 
 def render(root, base, org, site, data, sitemap, ET):
@@ -87,24 +88,38 @@ def render(root, base, org, site, data, sitemap, ET):
     css = '<link rel="stylesheet" href="sanitary/regions.css">'
     def links(items):
         return '<div class="places">'+''.join(f'<a href="{key}.html">{val[0]} <span aria-hidden="true">↗</span></a>' for key,val in items.items())+'</div>'
-    directory = f'''<!-- locations --><section class="wrap" id="cities"><h2>Выезд по Ленобласти</h2>
+    directory = f'''<!-- locations --><section class="wrap" id="districts"><h2>Районы Санкт-Петербурга</h2>
+<p>Выберите район, чтобы посмотреть услуги, примеры цен и условия выезда.</p>{links(districts)}</section><section class="wrap" id="cities"><h2>Выезд по Ленобласти</h2>
 <p>Работаем по всей области, включая посёлки, деревни и СНТ. Если вашего города нет в списке, позвоните нам, чтобы уточнить стоимость выезда.</p>
 {links(cities)}</section><section class="wrap" id="guides"><h2>Полезные статьи</h2>{links(guides)}</section><!-- /locations -->'''
     home = root/'index.html'
     html = re.sub(r'<!-- locations -->.*?<!-- /locations -->','',home.read_text(),flags=re.S)
     home.write_text(html.replace(css,'').replace('</head>',css+'</head>').replace('</main>',directory+'</main>'))
-    for n,(slug,row) in enumerate({**cities,**guides}.items()):
-        city = slug in cities
+    for n,(slug,row) in enumerate({**cities,**guides,**districts}.items()):
+        district = slug in districts
+        city = slug in cities or district
         url = base+slug+'.html'
         provider = {'@id':org['@id']}
         if city:
-            name,where,subtitle,desc,q,a,services,read = row
-            title = 'Дезинфекция и дезинсекция '+where
-            label = 'Ленинградская область'
-            lead = 'Выезжаем в квартиры, частные дома и организации. Стоимость дороги и время приезда согласуем по телефону до выезда.'
-            content = f'<h2>{subtitle}</h2><p>{desc}</p>'
+            entity = {'@type':'Service','areaServed':None,'provider':provider,'serviceType':'Дезинфекция и дезинсекция'}
+            if district:
+                name,local,lead,subtitle,example,q,a,services,read = row
+                label = 'Санкт-Петербург'
+                prep = 'во' if slug=='frunzenskiy' else 'в'
+                title = f'Дезинфекция и дезинсекция {prep} {name[:-2]}ом районе Санкт-Петербурга'
+                desc = f'{local}. {lead}'
+                content = f'<h2>{subtitle}</h2><p>{example}</p><p>Заявки принимаем ежедневно с 08:00 до 21:00. Время приезда и стоимость выезда по вашему адресу согласуем по телефону.</p>'
+                entity['areaServed'] = {'@type':'AdministrativeArea','name':name+' район','containedInPlace':{'@type':'City','name':label}}
+            else:
+                name,where,subtitle,desc,q,a,services,read = row
+                title = 'Дезинфекция и дезинсекция '+where
+                label = 'Ленинградская область'
+                lead = 'Выезжаем в квартиры, частные дома и организации. Стоимость дороги и время приезда согласуем по телефону до выезда.'
+                content = f'<h2>{subtitle}</h2><p>{desc}</p>'
+                entity['areaServed'] = {'@type':'City','name':name,'containedInPlace':{'@type':'AdministrativeArea','name':label}}
             related = links({read:guides[read]})
-            entity = {'@type':'Service','areaServed':{'@type':'City','name':name,'containedInPlace':{'@type':'AdministrativeArea','name':label}},'provider':provider,'serviceType':'Дезинфекция и дезинсекция'}
+            if slug=='vyborgskiy':
+                related += links({'vyborg':cities['vyborg']})
             art = skyline(n)
         else:
             title,desc,services,source,credit,sections,q,a = row
@@ -125,10 +140,14 @@ def render(root, base, org, site, data, sitemap, ET):
             page = (root/(key+'.html')).read_text()
             rows = re.findall('<dt>(.*?)</dt><dd>(.*?)</dd>',page)
             unit,price = rows[0]
-            if slug in {'vsevolozhsk','tikhvin','kingisepp','kirishi','tosno'}:
+            if slug in {'kirovskiy','kolpinskiy','kurortnyy','pushkinskiy','petrodvortsovyy','vsevolozhsk','tikhvin','kingisepp','kirishi','tosno'}:
                 unit,price = next((r for r in rows if r[0]=='Дом, офис или склад'), rows[0])
             tariffs += f'<a href="{key}.html#price">{data[key][0]}<small>{unit}</small><strong>{price} ↗</strong></a>'
-        anchor = 'cities' if city else 'guides'
+        anchor = 'districts' if district else 'cities' if city else 'guides'
+        page_header = header.replace('./#cities">Города','./#districts">Районы') if district else header
+        if district:
+            lead = f'<strong>{local}</strong><br>{lead}'
+        geography = 'districts' if district else 'cities'
         kind = 'website' if city else 'article'
         intro = 'Уточнить выезд' if city else 'Обсудить с мастером'
         (root/(slug+'.html')).write_text(f'''<!doctype html>
@@ -139,7 +158,7 @@ def render(root, base, org, site, data, sitemap, ET):
 <meta property="og:type" content="{kind}"><meta property="og:description" content="{escape(desc)}">
 <meta property="og:image" content="{base}sanitary/preview.jpg">
 <script type="application/ld+json">{schema}</script><script defer src="sanitary/site.js"></script></head>
-<body id="top">{header}<main><article>
+<body id="top">{page_header}<main><article>
 <div class="region"><div class="wrap"><div class="copy">
 <a class="inlineCall" href="./#{anchor}">← {label}</a>
 <h1>{title}</h1><p>{lead}</p>
@@ -149,6 +168,6 @@ def render(root, base, org, site, data, sitemap, ET):
 <p>Примеры цен. Нажмите на услугу, чтобы посмотреть все тарифы. Стоимость выезда уточним по адресу. Итоговую сумму согласуем до начала работ.</p>
 <div class="places rates">{tariffs}</div><a href="./#price" class="inlineCall">Все цены →</a></section>
 <section class="wrap" id="faq"><h2>Вопрос мастеру</h2><details><summary>{q}</summary>{a}</details></section>
-<section class="wrap"><h2>Читайте также</h2>{related}<a class="inlineCall" href="./#cities">География выезда →</a></section>
+<section class="wrap"><h2>Читайте также</h2>{related}<a class="inlineCall" href="./#{geography}">География выезда →</a></section>
 </article></main>{footer}''')
         ET.SubElement(ET.SubElement(sitemap,'url'),'loc').text=url

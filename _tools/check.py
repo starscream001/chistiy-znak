@@ -1,6 +1,6 @@
 """Offline checks for local links, structured data, and sitemap consistency."""
 from pathlib import Path
-from regions import cities,guides
+from regions import cities,guides,districts
 from urllib.parse import urlsplit
 import json,re
 from html import unescape
@@ -31,9 +31,13 @@ for page in pages:
   assert marked==pairs,page
  assert '08:00' in html.split('</head>')[1] and '21:00' in html.split('</head>')[1],page
  if page.name=='index.html':
-  assert len(nodes['ItemList']['itemListElement'])==len(pages)-1-len(cities)-len(guides)
+  assert len(nodes['ItemList']['itemListElement'])==len(pages)-1-len(cities)-len(guides)-len(districts)
  else:
   assert nodes['Article' if page.stem in guides else 'Service']['url']==link and nodes['BreadcrumbList']['itemListElement'][-1]['item']==link
+ if page.stem in districts:
+  area=nodes['Service']['areaServed']
+  assert area['name']==districts[page.stem][0]+' район' and area['containedInPlace']['name']=='Санкт-Петербург'
+  assert f'href="{page.name}"' in (root/'index.html').read_text()
  urls.add(link)
  titles.add(nodes['WebPage']['name'])
  descriptions.add(nodes['WebPage']['description'])
