@@ -9,7 +9,7 @@ domain='https://чистыйзнак.рф/'.split('/')[2].encode('idna').decode(
 base=f'https://{domain}/'
 areas=[{'@type':'City','name':'Санкт-Петербург'},{'@type':'AdministrativeArea','name':'Ленинградская область'}]
 hours={'@type':'OpeningHoursSpecification','dayOfWeek':['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],'opens':'08:00','closes':'21:00'}
-org={'@type':'Organization','@id':base+'#organization','url':base,'name':'Чистый знак','alternateName':'Румянцев Сервис','legalName':'Индивидуальный предприниматель Куранова Виктория Руслановна','taxID':'301726567713','identifier':{'@type':'PropertyValue','propertyID':'ОГРНИП','value':'326300000058718'},'logo':base+'sanitary/brand.png','telephone':'+78129201360','areaServed':areas,'contactPoint':{'@type':'ContactPoint','contactType':'Приём заявок','availableLanguage':'ru','telephone':'+78129201360','hoursAvailable':hours}}
+org={'@type':'Organization','@id':base+'#organization','url':base,'name':'Чистый знак','legalName':'Индивидуальный предприниматель Куранова Виктория Руслановна','taxID':'301726567713','identifier':{'@type':'PropertyValue','propertyID':'ОГРНИП','value':'326300000058718'},'logo':base+'sanitary/brand.png','telephone':'+78129201360','areaServed':areas,'contactPoint':{'@type':'ContactPoint','contactType':'Приём заявок','availableLanguage':'ru','telephone':'+78129201360','hoursAvailable':hours}}
 provider={'@id':org['@id']}
 site={'@type':'WebSite','@id':base+'#website','name':'Чистый знак','url':base,'inLanguage':'ru-RU','publisher':provider}
 # Short headings and descriptions target different search intents.
