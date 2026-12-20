@@ -14,6 +14,9 @@ titles=set()
 descriptions=set()
 for page in pages:
  html=page.read_text()
+ assert html.count('https://mc.yandex.ru/metrika/tag.js?id=115233025')==1,page
+ assert html.count("115233025,'init'")==1,page
+ assert html.count('https://mc.yandex.ru/watch/115233025')==1,page
  assert html.count('<h1')==1 and not re.search('noindex|qasite[.]ru|@schema',html),page
  link=base+('' if page.name=='index.html' else page.name)
  assert f'rel="canonical" href="{link}"' in html and f'property="og:url" content="{link}"' in html,page

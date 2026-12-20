@@ -30,3 +30,29 @@ if (dock && 'IntersectionObserver' in window) {
     dock.hidden = entry.boundingClientRect.bottom > 0;
   }).observe(document.querySelector('.copy, .split > div'));
 }
+
+// Goals are configured as JavaScript events in Yandex Metrika.
+function goal(name) {
+  if (typeof window.ym === 'function') window.ym(115233025, 'reachGoal', name);
+}
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[href]');
+  if (!link) return;
+  if (link.protocol === 'tel:') return goal('phone_click');
+  if (link.origin !== location.origin || link.pathname === location.pathname) return;
+  if (link.closest('#guides')) goal('guide_open');
+  if (link.closest('#cities, #districts')) goal('region_open');
+  if (link.closest('#price') && document.querySelector('meta[property="og:type"][content="article"]')) {
+    goal('guide_to_service');
+  }
+});
+const price = document.getElementById('price');
+if (price && 'IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) {
+      goal('price_view');
+      observer.disconnect();
+    }
+  });
+  observer.observe(price);
+}

@@ -90,3 +90,14 @@ render(root, base, org, site, data, sitemap, ET)
 ET.indent(sitemap)
 ET.ElementTree(sitemap).write(root/'sitemap.xml',encoding='utf-8',xml_declaration=True)
 (root/'robots.txt').write_text(f'User-agent: *\nAllow: /\n\nSitemap: {base}sitemap.xml\n')
+
+# Insert once after all page templates have been rendered.
+script, pixel = (root/'_tools/metrika.html').read_text().strip().split('<noscript>')
+pixel = '<noscript>' + pixel
+for file in root.glob('*.html'):
+ page = file.read_text()
+ page = re.sub(r'<!-- Yandex[.]Metrika counter -->.*?<!-- /Yandex[.]Metrika counter -->\n?', '', page, flags=re.S)
+ page = re.sub(r'<noscript><div><img src="https://mc[.]yandex[.]ru/watch/.*?</noscript>', '', page, flags=re.S)
+ marker = '<meta charset="utf-8">'
+ page = page.replace(marker, marker+script, 1).replace('</body>', pixel+'</body>', 1)
+ file.write_text(page)
