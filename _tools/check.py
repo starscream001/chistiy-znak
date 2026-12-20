@@ -2,6 +2,7 @@
 from pathlib import Path
 from urllib.parse import urlsplit
 import json,re
+from html import unescape
 from xml.etree import ElementTree as ET
 
 root=Path(__file__).resolve().parents[1]
@@ -18,6 +19,15 @@ for page in pages:
  graph=json.loads(re.search('<script type="application/ld[+]json">(.*?)</script>',html,re.S)[1])['@graph']
  nodes={n['@type']:n for n in graph}
  assert nodes['WebPage']['url']==link and nodes['FAQPage']['mainEntity'],page
+ faq=html.split('id="faq">',1)[1].split('</section>',1)[0]
+ def clean(value):
+  return ' '.join(unescape(re.sub('<[^>]*>', ' ', value)).split())
+ pairs=[(clean(q),clean(a)) for q,a in re.findall(r'<details><summary>(.*?)</summary>(.*?)</details>',faq,re.S)]
+ assert len(dict(pairs))==len(pairs)==faq.count('<details'),page
+ marked=[(item['name'],item['acceptedAnswer']['text']) for item in nodes['FAQPage']['mainEntity']]
+ assert all(pair in pairs for pair in marked),page
+ if page.name=='index.html':
+  assert marked==pairs,page
  assert '08:00' in html.split('</head>')[1] and '21:00' in html.split('</head>')[1],page
  if page.name=='index.html':
   assert len(nodes['ItemList']['itemListElement'])==len(pages)-1
